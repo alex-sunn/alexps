@@ -24,6 +24,10 @@ function getPrefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function getVideoMimeType(src: string): string {
+  return src.toLowerCase().endsWith('.mp4') ? 'video/mp4' : 'video/webm';
+}
+
 export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -121,7 +125,7 @@ export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGallery
                 poster={activeItem.poster}
                 aria-label={activeItem.alt}
               >
-                <source src={activeItem.src} type="video/webm" />
+                <source src={activeItem.src} type={getVideoMimeType(activeItem.src)} />
               </video>
             ) : (
               <img
@@ -269,7 +273,7 @@ export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGallery
                     poster={activeItem.poster}
                     aria-label={activeItem.alt}
                   >
-                    <source src={activeItem.src} type="video/webm" />
+                    <source src={activeItem.src} type={getVideoMimeType(activeItem.src)} />
                   </video>
                 ) : (
                   <img src={activeItem.src} alt={activeItem.alt} className="media-lightbox-img" />

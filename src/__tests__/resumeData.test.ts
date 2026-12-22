@@ -45,7 +45,7 @@ describe('RESUME_DATA curated integrity', () => {
         expect(project.media.length).toBeGreaterThanOrEqual(3);
         expect(images.length).toBeGreaterThanOrEqual(2);
       }
-      expect(videos[0].src.endsWith('.webm')).toBe(true);
+      expect(/\.(webm|mp4)$/.test(videos[0].src)).toBe(true);
       expect(videos[0].poster?.endsWith('.png')).toBe(true);
 
       for (const item of project.media) {
@@ -66,6 +66,9 @@ describe('RESUME_DATA curated integrity', () => {
 
   it('includes 3 internships, TMU education, and 5 awards', () => {
     expect(RESUME_DATA.experience).toHaveLength(3);
+    expect(RESUME_DATA.experience[0].bullets).toHaveLength(3);
+    expect(RESUME_DATA.experience[0].bullets[0]).toContain('ServiceNow exports');
+    expect(RESUME_DATA.experience[0].bullets[1]).toContain('Delivery Assurance/RAID');
     expect(RESUME_DATA.education.institution).toBe('Toronto Metropolitan University');
     expect(RESUME_DATA.accomplishments).toHaveLength(5);
   });
