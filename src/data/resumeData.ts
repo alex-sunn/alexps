@@ -85,8 +85,8 @@ export const RESUME_DATA: PortfolioData = {
           src: '/media/pixel-agents/walkthrough.mp4',
           poster: '/media/pixel-agents/walkthrough-poster.png',
           label: 'Motion Demo',
-          caption: 'Real-UI demo (example run: NVDA): agents mobilize into the War Room, debate in two stages, route to Ideas with FRED steering, sync to Portfolio, and score calls on Brier calibration.',
-          alt: 'Real-UI demo of Pixel Agents showing War Room mobilization, two-stage NVDA committee debate, Ideas gate, Portfolio risk holdings, and Track Record leaderboard',
+          caption: 'Live-recorded demo (example run: NVDA): automated War Room debates, BUY/SELL recommendations with entry, take profit, and stop loss, multi-account Portfolio VaR, Finance Radar, and Bayesian learning logs.',
+          alt: 'Live-recorded demo of Pixel Agents showing automated War Room debate, BUY and SELL recommendations with take profit and stop loss, multi-account Portfolio VaR, Finance Radar, and Bayesian Track Record post-mortems',
         },
         {
           id: 'pixel-office',
