@@ -82,11 +82,11 @@ export const RESUME_DATA: PortfolioData = {
         {
           id: 'pixel-walkthrough',
           type: 'video',
-          src: '/media/pixel-agents/walkthrough.webm',
+          src: '/media/pixel-agents/walkthrough.mp4',
           poster: '/media/pixel-agents/walkthrough-poster.png',
           label: 'Motion Demo',
-          caption: 'Guided example walkthrough: agents debate a BUY CEG thesis in the War Room, push it to the Ideas feed, and sync it into Portfolio.',
-          alt: 'Guided example walkthrough showing Pixel Agents debating CEG, publishing to the Ideas feed, and syncing to Portfolio',
+          caption: 'Real-UI demo (example run: NVDA): agents mobilize into the War Room, debate in two stages, route to Ideas with FRED steering, sync to Portfolio, and score calls on Brier calibration.',
+          alt: 'Real-UI demo of Pixel Agents showing War Room mobilization, two-stage NVDA committee debate, Ideas gate, Portfolio risk holdings, and Track Record leaderboard',
         },
         {
           id: 'pixel-office',
@@ -164,8 +164,8 @@ export const RESUME_DATA: PortfolioData = {
           src: '/media/dealflow-ai/walkthrough.mp4',
           poster: '/media/dealflow-ai/walkthrough-poster.png',
           label: 'Motion Demo',
-          caption: 'Product demo walkthrough: instant 8-second AI response, lead qualification, scope confirmation, and automated calendar booking.',
-          alt: 'DealFlow AI product demo showing 8-second automated SMS response, lead qualification, and confirmed calendar booking',
+          caption: 'Real-UI demo: an inbound CRE inquiry hits the Action Center, opens inside the Deal Desk on AI Auto-Pilot, advances across Kanban, and tracks in Inbox and Analytics.',
+          alt: 'Real-UI demo of DealFlow AI showing white-label intake, Today Action Center, Hot lead Deal Desk, Kanban board, unified Inbox, and live Analytics',
         },
         {
           id: 'dealflow-dashboard',
