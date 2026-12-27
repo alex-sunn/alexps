@@ -19,19 +19,19 @@ export function LeftIdentityRail({
   onSelectSection,
   onToggleTheme,
 }: LeftIdentityRailProps) {
-  const [copiedField, setCopiedField] = useState<'email' | 'phone' | null>(null);
+  const [emailCopied, setEmailCopied] = useState(false);
 
-  const handleCopy = async (value: string, field: 'email' | 'phone') => {
+  const copyEmail = async () => {
     try {
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(value);
+        await navigator.clipboard.writeText(identity.email);
       }
     } catch {
       // Clipboard API may be unavailable in restricted contexts
     }
-    setCopiedField(field);
+    setEmailCopied(true);
     window.setTimeout(() => {
-      setCopiedField((prev) => (prev === field ? null : prev));
+      setEmailCopied(false);
     }, 1800);
   };
 
@@ -78,10 +78,10 @@ export function LeftIdentityRail({
         <button
           type="button"
           className="icon-copy-btn"
-          onClick={() => void handleCopy(identity.email, 'email')}
+          onClick={() => void copyEmail()}
           aria-label={`Copy email ${identity.email}`}
         >
-          {copiedField === 'email' ? (
+          {emailCopied ? (
             <>
               <Check size={12} aria-hidden="true" />
               <span>Copied</span>
@@ -139,22 +139,6 @@ export function LeftIdentityRail({
           >
             {identity.linkedinLabel}
           </a>
-        </div>
-
-        <div className="identity-link-item">
-          <span className="identity-link-label">Phone</span>
-          <button
-            type="button"
-            className="icon-copy-btn"
-            style={{ padding: 0, fontSize: '13px', fontFamily: 'var(--grot)' }}
-            onClick={() => void handleCopy(identity.phone, 'phone')}
-            aria-label={`Copy phone ${identity.phone}`}
-          >
-            <span className="identity-link-sub num">{identity.phone}</span>
-            {copiedField === 'phone' && (
-              <span style={{ color: 'var(--accent)', fontSize: '11px' }}>Copied</span>
-            )}
-          </button>
         </div>
 
         <div>

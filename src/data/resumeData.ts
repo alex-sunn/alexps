@@ -6,7 +6,6 @@ export const RESUME_DATA: PortfolioData = {
     roleTagline: 'Toronto · Finance & AI',
     heroStatement: 'I build software for investment decisions.',
     email: 'alex.sun@torontomu.ca',
-    phone: '',
     location: 'Toronto, Ontario',
     availability: 'Open to Internships & Collaborations',
     focusSummary: 'Real Estate Investments, Equity Research & AI Systems',

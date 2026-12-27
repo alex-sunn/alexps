@@ -226,7 +226,7 @@ export function App() {
 
       <div className="print-only-header">
         <strong>{RESUME_DATA.identity.name}</strong> | {RESUME_DATA.identity.email} ·{' '}
-        {RESUME_DATA.identity.phone} · {RESUME_DATA.identity.linkedinLabel} ·{' '}
+        {RESUME_DATA.identity.linkedinLabel} ·{' '}
         {RESUME_DATA.identity.location}
       </div>
 

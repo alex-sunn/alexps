@@ -35,7 +35,6 @@ export interface ProfileIdentity {
   roleTagline: string;
   heroStatement: string;
   email: string;
-  phone: string;
   location: string;
   availability: string;
   focusSummary: string;
