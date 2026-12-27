@@ -4,7 +4,7 @@ export const RESUME_DATA: PortfolioData = {
   identity: {
     name: 'Alex Sun',
     roleTagline: 'Toronto · Finance & AI',
-    heroStatement: 'Real Estate Investments, Equity Research & AI Systems.',
+    heroStatement: 'I build software for investment decisions.',
     email: 'alex.sun@torontomu.ca',
     phone: '',
     location: 'Toronto, Ontario',
@@ -18,8 +18,8 @@ export const RESUME_DATA: PortfolioData = {
     photoUrl: '/alex-sun.jpg',
     photoAlt: 'Alex Sun with his dog in Toronto',
     aboutParagraphs: [
-      'I study Economics & Management Science at Toronto Metropolitan University (4.1/4.33 CGPA, TRSM Top 10%) and enjoy building practical software at the intersection of finance, real estate, and AI.',
-      'Across internships at QuadReal Property Group, Impressions Group, and IGM Financial, I helped underwrite a $1.3MM ARR parking strategy across $1.9Bn of lease-up real estate, automated equity research dashboards that cut weekly KPI reporting time by 70%, and supported enterprise AI delivery. Outside of work, I build tools like multi-agent investment desks and commercial real estate CRMs.',
+      'I study Economics & Management Science at Toronto Metropolitan University. I have worked in real estate underwriting, equity research, and enterprise AI at QuadReal, Impressions Group, and IGM Financial.',
+      'My dashboards cut weekly reporting time by 70%. Now I’m building an AI investment desk to help analysts evaluate trades.',
     ],
   },
 
@@ -42,8 +42,8 @@ export const RESUME_DATA: PortfolioData = {
     {
       id: 'proof-arr',
       value: '$1.3MM',
-      label: 'ARR Strategy',
-      sublabel: 'Adopted Model',
+      label: 'Projected ARR',
+      sublabel: 'Parking model',
       targetSection: 'experience',
       targetId: 'quadreal',
     },
@@ -84,9 +84,9 @@ export const RESUME_DATA: PortfolioData = {
           type: 'video',
           src: '/media/pixel-agents/walkthrough.mp4',
           poster: '/media/pixel-agents/walkthrough-poster.png',
-          label: 'Motion Demo',
-          caption: 'Live-recorded demo (example run: NVDA): automated War Room debates, BUY/SELL recommendations with entry, take profit, and stop loss, multi-account Portfolio VaR, Finance Radar, and Bayesian learning logs.',
-          alt: 'Live-recorded demo of Pixel Agents showing automated War Room debate, BUY and SELL recommendations with take profit and stop loss, multi-account Portfolio VaR, Finance Radar, and Bayesian Track Record post-mortems',
+          label: '10-agent demo',
+          caption: 'Watch 10 agents debate NVIDIA (NVDA), propose a trade, and check portfolio risk. The current desk has 15 agents.',
+          alt: 'Pixel Agents demo with 10 agents showing automated War Room debate, BUY and SELL recommendations with take profit and stop loss, multi-account Portfolio VaR, Finance Radar, and Bayesian Track Record post-mortems',
         },
         {
           id: 'pixel-office',
@@ -374,7 +374,7 @@ export const RESUME_DATA: PortfolioData = {
       period: 'May 2025 – Aug. 2025',
       location: 'Toronto, ON',
       scenePreset: 'skyline-spire',
-      sceneLabel: '$1.9Bn Lease-Up Portfolio & $1.3MM ARR Strategy',
+      sceneLabel: '$1.9Bn Lease-Up Portfolio & $1.3MM Projected ARR',
       summary:
         'Underwrote revenue monetization and automated portfolio reporting across $1.9Bn of lease-up real estate developments.',
       metrics: [

@@ -5,14 +5,14 @@
   --bg: #ffffff;
   --bg-subtle: #f7f6f3;
   --bg-translucent: rgba(255, 255, 255, 0.84);
-  --sheet-bg: rgba(255, 255, 255, 0.56);
-  --sheet-feather: rgba(255, 255, 255, 0.52);
+  --sheet-bg: rgba(255, 255, 255, 0.67);
+  --sheet-feather: rgba(255, 255, 255, 0.59);
   --backdrop-opacity: 1;
   --surface-hover: #f2f1ed;
 
   --ink: #111211;
   --ink-secondary: #424340;
-  --muted: #6c6f78;
+  --muted: #565962;
   --rule: #dedede;
   --rule-strong: #bdbdbd;
 
@@ -35,14 +35,14 @@
   --bg: #050505;
   --bg-subtle: #0e0e0d;
   --bg-translucent: rgba(5, 5, 5, 0.84);
-  --sheet-bg: rgba(5, 5, 5, 0.56);
-  --sheet-feather: rgba(5, 5, 5, 0.52);
+  --sheet-bg: rgba(5, 5, 5, 0.67);
+  --sheet-feather: rgba(5, 5, 5, 0.59);
   --backdrop-opacity: 1;
   --surface-hover: #161614;
 
   --ink: #f2f1ee;
   --ink-secondary: #c8c6c0;
-  --muted: #8a8882;
+  --muted: #aaa8a2;
   --rule: rgba(242, 241, 238, 0.14);
   --rule-strong: rgba(242, 241, 238, 0.30);
 

@@ -29,12 +29,14 @@ describe('Alex Sun Portfolio App (Overview Landing, Quick-Jump & Deep Links)', (
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: /Real Estate Investments, Equity Research & AI Systems/i,
+        name: /I build software for investment decisions/i,
       }),
     ).toBeInTheDocument();
 
     const proofStrip = screen.getByRole('list', { name: /Key quantifiable proof points/i });
     expect(within(proofStrip).getAllByRole('button')).toHaveLength(4);
+
+    expect(within(proofStrip).getByText('Projected ARR')).toBeInTheDocument();
 
     const directory = screen.getByRole('region', { name: /Quick navigation directory/i });
     expect(within(directory).getByText(/Recent Experience \(3\)/i)).toBeInTheDocument();

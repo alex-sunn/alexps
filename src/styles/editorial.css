@@ -1,7 +1,7 @@
 /* Utility & Typographic Primitives */
 .mono-cap {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -84,7 +84,7 @@
 .identity-tagline {
   margin-top: 4px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   color: var(--muted);
 }
@@ -129,7 +129,7 @@
   background: var(--bg-subtle);
   color: var(--ink-secondary);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -174,7 +174,7 @@
   color: var(--muted);
   cursor: pointer;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   transition: color 140ms ease;
 }
@@ -292,7 +292,7 @@
   background: var(--bg-subtle);
   color: var(--ink-secondary);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -346,7 +346,7 @@
   border: none;
   padding: 2px 0;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   border-bottom: 1px solid var(--rule);
   cursor: pointer;
@@ -367,7 +367,7 @@
 .index-group-label {
   margin: 0 0 8px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -415,7 +415,7 @@
 
 .index-item-btn:hover .index-item-meta,
 .index-item-btn[aria-current="true"] .index-item-meta {
-  opacity: 1;
+  color: var(--ink-secondary);
 }
 
 .index-item-marker {
@@ -446,10 +446,9 @@
 
 .index-item-meta {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
-  opacity: 0.72;
-  transition: opacity 140ms ease;
+  transition: color 140ms ease;
 }
 
 .experience-index-list {
@@ -472,6 +471,14 @@
 
 .wide-detail .detail-pane {
   max-width: 960px;
+}
+
+.overview-hero-grid .detail-body {
+  text-wrap: pretty;
+}
+
+.overview-hero-grid .detail-title {
+  text-wrap: balance;
 }
 
 .overview-hero-grid {
@@ -570,7 +577,7 @@
 
 .media-caption-sub {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -664,7 +671,7 @@
   backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.16);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #f2f1ee;
@@ -696,14 +703,14 @@
 
 .project-media-kind {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--accent);
 }
 
 .project-media-caption {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
   color: var(--ink-secondary);
 }
@@ -767,7 +774,7 @@
 
 .project-thumb-label {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
@@ -833,7 +840,7 @@
   border: 1px solid var(--rule-strong);
   background: var(--bg-translucent);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink);
   cursor: pointer;
 }
@@ -905,7 +912,7 @@
 
 .metric-cell-label {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1043,7 +1050,7 @@
 
 .proof-label {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1051,7 +1058,7 @@
 
 .proof-sub {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--accent);
   font-variant-ligatures: none;
 }
@@ -1114,8 +1121,9 @@
 }
 
 .preview-row-sub {
+  text-wrap: balance;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--muted);
   white-space: normal;
@@ -1165,7 +1173,7 @@
 .skill-col-title {
   margin: 0 0 8px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent);
@@ -1215,7 +1223,7 @@
 
 .award-badge {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   color: var(--accent);
 }
