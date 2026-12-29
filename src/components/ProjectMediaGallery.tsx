@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { type PointerEvent, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Expand, Play, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Expand, Pause, Play, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { ProjectMediaItem } from '../types/portfolio';
 
 interface ProjectMediaGalleryProps {
@@ -54,43 +54,75 @@ export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGallery
     return () => mediaQuery.removeListener(handleChange);
   }, []);
 
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const preview = useRef<HTMLVideoElement>(null);
+  const player = useRef<HTMLVideoElement>(null);
+  const progress = useRef<HTMLSpanElement>(null);
+  const gesture = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  const [zoomed, setZoomed] = useState(false);
+  const [paused, setPaused] = useState(false);
+
   useEffect(() => {
-    if (!isLightboxOpen || !activeItem) {
-      return undefined;
-    }
-
-    const handleCaptureKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        setIsLightboxOpen(false);
-        return;
-      }
-
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        setActiveIndex((prev) => cycleIndex(prev, media.length, -1));
-        return;
-      }
-
-      if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        setActiveIndex((prev) => cycleIndex(prev, media.length, 1));
-      }
+    if (!isLightboxOpen) return;
+    const viewer = dialog.current!;
+    viewer.showModal();
+    viewer.querySelector<HTMLButtonElement>('.media-lightbox-close')?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      viewer.close();
+      document.body.style.overflow = overflow;
+      opener.current?.focus({ preventScroll: true });
     };
+  }, [isLightboxOpen]);
 
-    window.addEventListener('keydown', handleCaptureKeyDown, true);
-    return () => window.removeEventListener('keydown', handleCaptureKeyDown, true);
-  }, [activeItem, isLightboxOpen, media.length]);
+  useEffect(() => {
+    const video = preview.current;
+    if (!video) return;
+    if (paused || isLightboxOpen) video.pause();
+    else void video.play().catch((error) => {
+      if (error.name !== 'AbortError') setPaused(true);
+    });
+  }, [paused, isLightboxOpen, activeItem, prefersReducedMotion]);
 
-  if (!activeItem) {
-    return null;
-  }
+  if (!activeItem) return null;
 
-  const stepSlide = (delta: -1 | 1) => {
-    setActiveIndex((prev) => cycleIndex(prev, media.length, delta));
+  const showSlide = (index: number) => {
+    setZoomed(false);
+    setActiveIndex(index);
+  };
+  const stepSlide = (delta: -1 | 1) => showSlide(cycleIndex(safeIndex, media.length, delta));
+  const close = () => {
+    if (player.current && preview.current) preview.current.currentTime = player.current.currentTime;
+    setZoomed(false);
+    setIsLightboxOpen(false);
+  };
+
+  // Preserve vertical scrolling, pinch zoom and native video controls.
+  const swipe = {
+    onPointerDown(event: PointerEvent<HTMLElement>) {
+      swiped.current = false;
+      const controls = event.target instanceof HTMLVideoElement && event.target.controls &&
+        event.clientY > event.target.getBoundingClientRect().bottom - 56;
+      if (!event.isPrimary || media.length < 2 || zoomed || controls || event.button !== 0) {
+        gesture.current = null;
+        return;
+      }
+      gesture.current = { x: event.clientX, y: event.clientY };
+    },
+    onPointerCancel() { gesture.current = null; },
+    onPointerUp(event: PointerEvent<HTMLElement>) {
+      if (!gesture.current) return;
+      const dx = event.clientX - gesture.current.x;
+      const dy = event.clientY - gesture.current.y;
+      gesture.current = null;
+      if (Math.abs(dx) > 42 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+        swiped.current = true;
+        stepSlide(dx > 0 ? -1 : 1);
+      }
+    },
   };
 
   const slideLabel = formatSlideCount(safeIndex, media.length);
@@ -102,22 +134,39 @@ export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGallery
     <>
       <figure
         className="project-gallery"
+        onKeyDown={(event) => {
+          if (event.altKey || event.ctrlKey || event.metaKey || media.length < 2) return;
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            stepSlide(event.key === 'ArrowLeft' ? -1 : 1);
+          }
+        }}
         aria-label={
           hasImages ? `${projectTitle} walkthrough and screenshots` : `${projectTitle} motion demo`
         }
       >
-        <div className="project-media-stage">
+        <div className="project-media-stage" {...swipe}>
           <button
             type="button"
             className="project-media-zoom-btn"
-            onClick={() => setIsLightboxOpen(true)}
+            ref={opener}
+            onClick={(event) => {
+              if (!swiped.current || !event.detail) setIsLightboxOpen(true);
+            }}
+            aria-haspopup="dialog"
             aria-label={`Inspect ${activeItem.label} full screen`}
           >
             {activeItem.type === 'video' && !showReducedFallback ? (
               <video
                 key={activeItem.src}
                 className="project-media-video"
-                autoPlay
+                ref={preview}
+                autoPlay={!paused && !isLightboxOpen}
+                onTimeUpdate={({ currentTarget }) => {
+                  if (progress.current && currentTarget.duration) {
+                    progress.current.style.transform = `scaleX(${currentTarget.currentTime / currentTarget.duration})`;
+                  }
+                }}
                 muted
                 loop
                 playsInline
@@ -132,18 +181,32 @@ export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGallery
                 src={showReducedFallback ? (activeItem.poster ?? activeItem.src) : activeItem.src}
                 alt={activeItem.alt}
                 className="project-media-img"
+                key={activeItem.src}
+                draggable={false}
                 loading="eager"
               />
             )}
+            {activeItem.type === 'video' && !showReducedFallback &&
+              <span ref={progress} className="video-progress" aria-hidden="true" />}
             <span className="project-media-zoom-hint" aria-hidden="true">
-              <Expand size={11} />
+              <Expand size={14} />
               <span>Expand</span>
             </span>
           </button>
+          {activeItem.type === 'video' && !showReducedFallback && (
+            <button
+              className="preview-playback"
+              type="button"
+              aria-label={paused ? 'Play demo' : 'Pause demo'}
+              onClick={() => setPaused(!paused)}
+            >
+              {paused ? <Play size={15} /> : <Pause size={15} />}
+            </button>
+          )}
         </div>
 
         <figcaption className="project-media-bar">
-          <div className="project-media-meta">
+          <div className="project-media-meta" aria-live="polite">
             <span className="project-media-kind">{kindLabel}</span>
             <span className="project-media-caption">{activeItem.caption}</span>
           </div>
@@ -157,7 +220,7 @@ export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGallery
                 aria-label="Previous media"
                 title="Previous slide"
               >
-                &lt;-
+                <ChevronLeft size={17} />
               </button>
               <span className="num" aria-label={`Slide ${safeIndex + 1} of ${media.length}`}>
                 {slideLabel}
@@ -169,14 +232,14 @@ export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGallery
                 aria-label="Next media"
                 title="Next slide"
               >
-                -&gt;
+                <ChevronRight size={17} />
               </button>
             </div>
           )}
         </figcaption>
 
         {media.length > 1 && (
-          <div className="project-media-thumbs" role="list" aria-label="Media slides">
+          <div className="project-media-thumbs" role="group" aria-label="Media slides">
             {media.map((item, idx) => {
               const isActive = idx === safeIndex;
               const thumbSrc = item.poster ?? item.src;
@@ -184,9 +247,8 @@ export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGallery
                 <button
                   key={item.id}
                   type="button"
-                  role="listitem"
                   className={`project-media-thumb ${isActive ? 'active' : ''}`}
-                  onClick={() => setActiveIndex(idx)}
+                  onClick={() => showSlide(idx)}
                   aria-current={isActive ? 'true' : undefined}
                   aria-label={`${item.label} (${item.type === 'video' ? 'video' : 'screenshot'})`}
                 >
@@ -209,16 +271,29 @@ export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGallery
       {isLightboxOpen &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div
+          <dialog
+            ref={dialog}
             className="media-lightbox"
             role="dialog"
             aria-modal="true"
             aria-label={`${projectTitle} media viewer`}
-            onClick={() => setIsLightboxOpen(false)}
+            onCancel={(event) => { event.preventDefault(); close(); }}
+            onClick={close}
+            onKeyDown={(event) => {
+              if (event.altKey || event.metaKey || event.ctrlKey || event.target instanceof HTMLVideoElement) return;
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                close();
+              }
+              if (!zoomed && media.length > 1 && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+                event.preventDefault();
+                stepSlide(event.key === 'ArrowLeft' ? -1 : 1);
+              }
+            }}
           >
             <div className="media-lightbox-dialog" onClick={(event) => event.stopPropagation()}>
               <div className="media-lightbox-head">
-                <div className="media-lightbox-title-wrap">
+                <div className="media-lightbox-title-wrap" aria-live="polite">
                   <span className="project-media-kind">{kindLabel}</span>
                   <span className="media-lightbox-title">
                     {projectTitle} / {activeItem.label}
@@ -234,7 +309,7 @@ export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGallery
                         onClick={() => stepSlide(-1)}
                         aria-label="Previous slide in viewer"
                       >
-                        &lt;-
+                        <ChevronLeft size={17} />
                       </button>
                       <span className="num">{slideLabel}</span>
                       <button
@@ -243,7 +318,7 @@ export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGallery
                         onClick={() => stepSlide(1)}
                         aria-label="Next slide in viewer"
                       >
-                        -&gt;
+                        <ChevronRight size={17} />
                       </button>
                     </div>
                   )}
@@ -251,7 +326,7 @@ export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGallery
                   <button
                     type="button"
                     className="media-lightbox-close"
-                    onClick={() => setIsLightboxOpen(false)}
+                    onClick={close}
                     aria-label="Close full-screen viewer"
                   >
                     <X size={14} aria-hidden="true" />
@@ -260,11 +335,15 @@ export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGallery
                 </div>
               </div>
 
-              <div className="media-lightbox-body">
+              <div className="media-lightbox-body" {...swipe}>
                 {activeItem.type === 'video' ? (
                   <video
                     key={activeItem.src}
                     className="media-lightbox-video"
+                    ref={player}
+                    onLoadedMetadata={(event) => {
+                      if (preview.current) event.currentTarget.currentTime = preview.current.currentTime;
+                    }}
                     controls
                     autoPlay={!prefersReducedMotion}
                     muted
@@ -276,13 +355,24 @@ export function ProjectMediaGallery({ media, projectTitle }: ProjectMediaGallery
                     <source src={activeItem.src} type={getVideoMimeType(activeItem.src)} />
                   </video>
                 ) : (
-                  <img src={activeItem.src} alt={activeItem.alt} className="media-lightbox-img" />
+                  <div className={zoomed ? 'zoom-window enlarged' : 'zoom-window'}>
+                    <button
+                      type="button"
+                      aria-label={zoomed ? 'Zoom out' : 'Zoom in'}
+                      onClick={(event) => {
+                        if (!swiped.current || !event.detail) setZoomed(!zoomed);
+                      }}
+                    >
+                      <img key={activeItem.src} draggable={false} src={activeItem.src} alt={activeItem.alt} className="media-lightbox-img" />
+                      <span className="image-zoom-icon">{zoomed ? <ZoomOut size={18} /> : <ZoomIn size={18} />}</span>
+                    </button>
+                  </div>
                 )}
               </div>
 
               <p className="media-lightbox-caption">{activeItem.caption}</p>
             </div>
-          </div>,
+          </dialog>,
           document.body,
         )}
     </>

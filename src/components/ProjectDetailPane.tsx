@@ -1,4 +1,4 @@
-import { ExternalLink, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ExternalLink, Lock } from 'lucide-react';
 import { ProjectMediaGallery } from './ProjectMediaGallery';
 import type { NavSectionId, ProjectItem } from '../types/portfolio';
 
@@ -6,7 +6,7 @@ interface ProjectDetailPaneProps {
   project: ProjectItem;
   contactEmail: string;
   projectIndex: number;
-  totalProjects: number;
+  projects: readonly ProjectItem[];
   onPrevProject: () => void;
   onNextProject: () => void;
   onNavigateSection: (section: NavSectionId) => void;
@@ -16,14 +16,15 @@ export function ProjectDetailPane({
   project,
   contactEmail,
   projectIndex,
-  totalProjects,
+  projects,
   onPrevProject,
   onNextProject,
   onNavigateSection,
 }: ProjectDetailPaneProps) {
-  const indexLabel = `${String(projectIndex + 1).padStart(2, '0')} / ${String(
-    totalProjects,
-  ).padStart(2, '0')}`;
+  const totalProjects = projects.length;
+  const previous = projects[(projectIndex + totalProjects - 1) % totalProjects];
+  const next = projects[(projectIndex + 1) % totalProjects];
+  const indexLabel = `${String(projectIndex + 1).padStart(2, '0')} / ${String(totalProjects).padStart(2, '0')}`;
 
   const walkthroughHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
     `Walkthrough Request: ${project.title}`,
@@ -87,28 +88,17 @@ export function ProjectDetailPane({
           </div>
         </div>
 
-        <div className="pager-controls">
-          <button
-            type="button"
-            className="pager-btn"
-            onClick={onPrevProject}
-            aria-label="Previous project"
-            title="Previous project (Left Arrow)"
-          >
-            &lt;-
-          </button>
-          <span className="num">{indexLabel}</span>
-          <button
-            type="button"
-            className="pager-btn"
-            onClick={onNextProject}
-            aria-label="Next project"
-            title="Next project (Right Arrow)"
-          >
-            -&gt;
-          </button>
-        </div>
+        <span className="project-position mono-cap">{indexLabel}</span>
       </div>
+
+      <nav className="project-nav" aria-label="Project navigation">
+        <button type="button" onClick={onPrevProject} aria-label={`Previous project, ${previous.shortTitle}`}>
+          <ArrowLeft size={15} aria-hidden="true" /> {previous.shortTitle}
+        </button>
+        <button type="button" onClick={onNextProject} aria-label={`Next project, ${next.shortTitle}`}>
+          {next.shortTitle} <ArrowRight size={15} aria-hidden="true" />
+        </button>
+      </nav>
 
       <ProjectMediaGallery
         key={project.slug}

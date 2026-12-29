@@ -69,3 +69,10 @@ Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
   writable: true,
   value: vi.fn(),
 });
+
+// jsdom doesn't implement native media playback, modal dialogs, or scrolling.
+window.scrollTo = vi.fn();
+HTMLMediaElement.prototype.play = vi.fn().mockResolvedValue(undefined);
+HTMLMediaElement.prototype.pause = vi.fn();
+HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+HTMLDialogElement.prototype.close = function () { this.open = false; };

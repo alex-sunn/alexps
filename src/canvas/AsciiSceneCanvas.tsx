@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { mapPixelToAsciiCell } from './asciiMapper';
-import { createPresetSceneGroups } from './proceduralGeometries';
+import { createPresetSceneGroups, networkNodes, type AsciiScene } from './proceduralGeometries';
 import type { ScenePreset, ThemeMode } from '../types/portfolio';
 
 interface AsciiSceneCanvasProps {
@@ -24,14 +24,29 @@ function generateFallbackShape(preset: ScenePreset): FallbackPoint[] {
   const pts: FallbackPoint[] = [];
 
   if (preset === 'agent-lattice') {
-    for (let x = -1; x <= 1; x++) {
-      for (let y = -1; y <= 1; y++) {
-        for (let z = -1; z <= 1; z++) {
-          const isAccent =
-            Math.abs(x) + Math.abs(y) + Math.abs(z) === 3 ||
-            (x === 0 && y === 0 && z === 0);
-          pts.push({ x: x * 0.9, y: y * 0.9, z: z * 0.9, accent: isAccent ? 1 : 0 });
+    const nodes = networkNodes();
+    nodes.slice(1).forEach((node, index) => {
+      for (const target of [nodes[0], nodes[1 + ((index + 1) % 14)]]) {
+        for (let step = 0; step < 18; step++) {
+          const { x, y, z } = node.clone().lerp(target, step / 18);
+          pts.push({ x, y, z, accent: step === 0 ? 1 : 0 });
         }
+      }
+    });
+    return pts;
+  }
+
+  if (preset === 'apex-beacon') {
+    for (let edge = 0; edge < 8; edge++) {
+      const angle = edge * Math.PI / 4;
+      for (let i = 0; i <= 32; i++) {
+        const radius = i <= 24 ? i / 15 : 1.6 - (i - 24) / 10;
+        pts.push({
+          x: Math.cos(angle) * radius,
+          y: -1.85 + i * 0.095,
+          z: Math.sin(angle) * radius,
+          accent: Math.abs(i - 24) <= 1 ? 1 : 0,
+        });
       }
     }
     return pts;
@@ -68,7 +83,7 @@ function generateFallbackShape(preset: ScenePreset): FallbackPoint[] {
         x: Math.cos(a) * ringR,
         y: Math.sin(phi) * 1.15,
         z: Math.sin(a) * ringR,
-        accent: preset === 'apex-beacon' && Math.abs(lat) <= 1 ? 1 : 0,
+        accent: 0,
       });
     }
   }
@@ -95,9 +110,7 @@ export function AsciiSceneCanvas({ activePreset, theme }: AsciiSceneCanvasProps)
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const prefersReducedMotion =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     let width = window.innerWidth || 1280;
     let height = window.innerHeight || 800;
@@ -105,7 +118,7 @@ export function AsciiSceneCanvas({ activePreset, theme }: AsciiSceneCanvasProps)
     let rows = Math.max(22, Math.min(92, Math.floor(height / CELL_H)));
 
     const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
-    const mountTime = performance.now();
+
 
     const syncCanvasSize = () => {
       width = window.innerWidth || 1280;
@@ -124,7 +137,7 @@ export function AsciiSceneCanvas({ activePreset, theme }: AsciiSceneCanvasProps)
     let renderTarget: THREE.WebGLRenderTarget | null = null;
     let scene: THREE.Scene | null = null;
     let camera: THREE.PerspectiveCamera | null = null;
-    let groups: Record<ScenePreset, THREE.Group> | null = null;
+    let groups: Record<ScenePreset, AsciiScene> | null = null;
     let pixelBuffer = new Uint8Array(cols * rows * 4);
 
     try {
@@ -144,29 +157,27 @@ export function AsciiSceneCanvas({ activePreset, theme }: AsciiSceneCanvasProps)
       });
 
       scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(44, cols / rows, 0.1, 50);
+      camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 50);
       camera.position.set(0, 0.05, 4.45);
 
       groups = createPresetSceneGroups();
-      const baseScale = width >= 1050 ? 1.32 : 0.95;
-      (Object.keys(groups) as ScenePreset[]).forEach((key) => {
-        const g = groups![key];
-        const isActive = key === activePresetRef.current;
-        g.visible = isActive;
-        g.scale.setScalar(isActive ? baseScale : 0.01);
-        scene!.add(g);
-      });
+      for (const { group } of Object.values(groups)) {
+        group.visible = false;
+        scene.add(group);
+      }
     } catch {
       renderer = null;
       renderTarget = null;
     }
 
+    let resized = true;
     const handleResize = () => {
+      resized = true;
       syncCanvasSize();
       if (renderer && renderTarget && camera) {
         renderer.setSize(cols, rows, false);
         renderTarget.setSize(cols, rows);
-        camera.aspect = cols / rows;
+        camera.aspect = width / height;
         camera.updateProjectionMatrix();
         pixelBuffer = new Uint8Array(cols * rows * 4);
       }
@@ -182,57 +193,64 @@ export function AsciiSceneCanvas({ activePreset, theme }: AsciiSceneCanvasProps)
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
 
     let frameId = 0;
-    let lastDrawnPreset: ScenePreset = activePresetRef.current;
-    let fallbackPoints = generateFallbackShape(lastDrawnPreset);
-    const initialScale = width >= 1050 ? 1.32 : 0.95;
-    const scaleState: Record<ScenePreset, number> = {
-      'capital-core': activePresetRef.current === 'capital-core' ? initialScale : 0,
-      'agent-lattice': activePresetRef.current === 'agent-lattice' ? initialScale : 0,
-      'skyline-spire': activePresetRef.current === 'skyline-spire' ? initialScale : 0,
-      'apex-beacon': activePresetRef.current === 'apex-beacon' ? initialScale : 0,
-    };
+    let visiblePreset = activePresetRef.current;
+    let pendingPreset = visiblePreset;
+    let fallbackPoints = generateFallbackShape(visiblePreset);
+    let started = performance.now();
+    let leaving = false;
+    let lastFrame = -Infinity;
+    let lastTheme: ThemeMode | undefined;
+    let lastReduced = false;
 
     const drawAsciiGrid = (now: number) => {
-      if (document.hidden) {
-        frameId = requestAnimationFrame(drawAsciiGrid);
-        return;
+      frameId = requestAnimationFrame(drawAsciiGrid);
+      const reduced = motion.matches;
+      if (document.hidden || now - lastFrame < 1000 / 32) return;
+      if (reduced && lastReduced && !resized && lastTheme === themeRef.current &&
+          visiblePreset === activePresetRef.current && !leaving) return;
+      lastFrame = now;
+      lastReduced = reduced;
+      lastTheme = themeRef.current;
+      resized = false;
+
+      if (pendingPreset !== activePresetRef.current) {
+        pendingPreset = activePresetRef.current;
+        started = now;
+        leaving = true;
       }
-
-      const elapsedSinceMount = now - mountTime;
-      const assemblyProgress = prefersReducedMotion
-        ? 1
-        : Math.min(1, elapsedSinceMount / ASSEMBLY_MS);
-      const t = prefersReducedMotion ? 0.4 : now * 0.001;
-
-      pointer.x += (pointer.targetX - pointer.x) * 0.06;
-      pointer.y += (pointer.targetY - pointer.y) * 0.06;
+      // Dissolve the outgoing glyphs before building the new silhouette.
+      const exitMs = 210;
+      if (leaving && (reduced || now - started >= exitMs)) {
+        if (groups) groups[visiblePreset].group.visible = false;
+        visiblePreset = pendingPreset;
+        if (!renderer) fallbackPoints = generateFallbackShape(visiblePreset);
+        started += exitMs;
+        leaving = false;
+      }
+      const age = Math.max(0, now - started);
+      const assemblyProgress = reduced ? 1 : leaving
+        ? 1 - age / exitMs
+        : Math.min(1, age / (ASSEMBLY_MS - exitMs));
+      const t = reduced ? 0.4 : now * 0.001;
+      pointer.x = reduced ? 0 : pointer.x + (pointer.targetX - pointer.x) * 0.1;
+      pointer.y = reduced ? 0 : pointer.y + (pointer.targetY - pointer.y) * 0.1;
 
       ctx.clearRect(0, 0, width, height);
       ctx.font = '400 9px "Geist Mono", ui-monospace, monospace';
       ctx.textBaseline = 'top';
 
-      const targetPreset = activePresetRef.current;
       const currentTheme = themeRef.current;
-      const desiredScale = width >= 1050 ? 1.32 : 0.95;
-      const offsetX = width >= 1050 ? 0.85 : 0;
+      const skyline = visiblePreset === 'skyline-spire';
+      const rotation = t * (skyline ? 0.09 : 0.24) + pointer.x * 0.35;
+      const tilt = (skyline ? 0.18 : Math.sin(t * 0.42) * 0.18) + pointer.y * 0.2;
 
       if (renderer && renderTarget && scene && camera && groups) {
-        (Object.keys(groups) as ScenePreset[]).forEach((key) => {
-          const g = groups![key];
-          const targetScale = key === targetPreset ? desiredScale : 0;
-          scaleState[key] += (targetScale - scaleState[key]) * 0.14;
-
-          if (scaleState[key] < 0.02) {
-            g.visible = false;
-            return;
-          }
-
-          g.visible = true;
-          g.scale.setScalar(scaleState[key]);
-          g.position.x = offsetX;
-          g.rotation.y = t * 0.28 + pointer.x * 0.4;
-          g.rotation.x = Math.sin(t * 0.42) * 0.14 + pointer.y * 0.24;
-        });
+        const { group, update } = groups[visiblePreset];
+        group.visible = true;
+        group.scale.setScalar(Math.min(0.94, width / height * 0.92));
+        group.position.x = width >= 1050 ? 0.82 : 0;
+        group.rotation.set(tilt, rotation, 0);
+        update?.(t, reduced || leaving ? 2 : age / 1000);
 
         renderer.setRenderTarget(renderTarget);
         renderer.clear();
@@ -262,19 +280,15 @@ export function AsciiSceneCanvas({ activePreset, theme }: AsciiSceneCanvasProps)
             if (char === ' ') continue;
 
             ctx.fillStyle = color;
-            ctx.fillText(char, col * cellDx, row * cellDy);
+            const drift = 1 - assemblyProgress;
+            ctx.fillText(char, col * cellDx + drift * (seed - 0.5) * 75, row * cellDy - drift * 28);
           }
         }
       } else {
-        if (lastDrawnPreset !== targetPreset) {
-          lastDrawnPreset = targetPreset;
-          fallbackPoints = generateFallbackShape(targetPreset);
-        }
-
-        const cosY = Math.cos(t * 0.28 + pointer.x * 0.4);
-        const sinY = Math.sin(t * 0.28 + pointer.x * 0.4);
-        const cosX = Math.cos(0.25 + pointer.y * 0.22);
-        const sinX = Math.sin(0.25 + pointer.y * 0.22);
+        const cosY = Math.cos(rotation);
+        const sinY = Math.sin(rotation);
+        const cosX = Math.cos(tilt);
+        const sinX = Math.sin(tilt);
 
         const centerX = width * (width >= 1050 ? 0.68 : 0.5);
         const centerY = height * 0.5;
@@ -294,7 +308,7 @@ export function AsciiSceneCanvas({ activePreset, theme }: AsciiSceneCanvasProps)
 
           const { char, color } = mapPixelToAsciiCell(
             lum,
-            pt.accent,
+            visiblePreset === 'agent-lattice' && (index + Math.floor(t * 8)) % 18 === 0 ? 1 : pt.accent,
             assemblyProgress,
             seed,
             currentTheme,
@@ -306,7 +320,6 @@ export function AsciiSceneCanvas({ activePreset, theme }: AsciiSceneCanvasProps)
         });
       }
 
-      frameId = requestAnimationFrame(drawAsciiGrid);
     };
 
     frameId = requestAnimationFrame(drawAsciiGrid);
@@ -315,6 +328,12 @@ export function AsciiSceneCanvas({ activePreset, theme }: AsciiSceneCanvasProps)
       cancelAnimationFrame(frameId);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('pointermove', handlePointerMove);
+      scene?.traverse((object) => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose();
+          object.material.dispose();
+        }
+      });
       if (renderTarget) renderTarget.dispose();
       if (renderer) renderer.dispose();
     };
@@ -323,6 +342,7 @@ export function AsciiSceneCanvas({ activePreset, theme }: AsciiSceneCanvasProps)
   return (
     <canvas
       id="gl-backdrop"
+      data-scene={activePreset}
       ref={canvasRef}
       className="ascii-backdrop"
       aria-hidden="true"

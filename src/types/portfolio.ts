@@ -13,8 +13,6 @@ export type ProjectCategory =
   | 'Real Estate & AI'
   | 'Finance & Quant';
 
-export type ProjectSortMode = 'type' | 'featured';
-
 export interface NavItem {
   id: NavSectionId;
   code: string;
@@ -76,10 +74,9 @@ export interface ProjectItem {
   repoUrl?: string;
   liveUrl?: string;
   title: string;
+  shortTitle: string;
   category: ProjectCategory;
   dateLabel: string;
-  scenePreset: ScenePreset;
-  sceneLabel: string;
   oneLiner: string;
   media: readonly ProjectMediaItem[];
   aboutParagraphs: readonly string[];
@@ -95,8 +92,6 @@ export interface ExperienceItem {
   role: string;
   period: string;
   location: string;
-  scenePreset: ScenePreset;
-  sceneLabel: string;
   summary: string;
   metrics: readonly MetricHighlight[];
   bullets: readonly string[];

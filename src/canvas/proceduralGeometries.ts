@@ -77,37 +77,66 @@ function buildCapitalCore(): THREE.Group {
   return group;
 }
 
-function buildAgentLattice(): THREE.Group {
-  const group = new THREE.Group();
-  const silverMat = createAsciiMaterial(0.0, 0.06);
-  const amberMat = createAsciiMaterial(1.0, 0.18);
-  const wireMat = createAsciiMaterial(0.0, 0.12, true);
-
-  const nodeGeo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
-  const coreNodeGeo = new THREE.OctahedronGeometry(0.62, 0);
-
-  // 3x3x3 distributed agent grid with amber core + corner focal nodes
-  const spacing = 1.05;
-  for (let x = -1; x <= 1; x++) {
-    for (let y = -1; y <= 1; y++) {
-      for (let z = -1; z <= 1; z++) {
-        if (x === 0 && y === 0 && z === 0) continue;
-        const isDiagonalCorner = Math.abs(x) + Math.abs(y) + Math.abs(z) === 3;
-        const mesh = new THREE.Mesh(nodeGeo, isDiagonalCorner ? amberMat : silverMat);
-        mesh.position.set(x * spacing, y * spacing, z * spacing);
-        group.add(mesh);
-      }
-    }
-  }
-
-  const centerCore = new THREE.Mesh(coreNodeGeo, amberMat);
-  const outerShell = new THREE.Mesh(new THREE.BoxGeometry(2.65, 2.65, 2.65), wireMat);
-
-  group.add(centerCore, outerShell);
-  return group;
+export interface AsciiScene {
+  group: THREE.Group;
+  update?: (time: number, age: number) => void;
 }
 
-function buildSkylineSpire(): THREE.Group {
+// Two staggered rings and a hub. The same nodes drive the canvas fallback.
+export function networkNodes() {
+  const nodes = [new THREE.Vector3()];
+  for (let i = 0; i < 14; i++) {
+    const angle = i * Math.PI / 7;
+    nodes.push(new THREE.Vector3(Math.cos(angle) * 1.6, i % 2 ? 0.9 : -0.9, Math.sin(angle) * 1.6));
+  }
+  return nodes;
+}
+
+function buildAgentLattice(): AsciiScene {
+  const group = new THREE.Group();
+  const silver = createAsciiMaterial(0, 0.02);
+  const amber = createAsciiMaterial(1, 0.24);
+  const nodes = networkNodes();
+  const nodeGeo = new THREE.IcosahedronGeometry(0.16, 1);
+  const pulseGeo = new THREE.SphereGeometry(0.085, 8, 6);
+  const pulses: THREE.Mesh[] = [];
+  const axis = new THREE.Vector3(0, 1, 0);
+  const linkGeo = new THREE.CylinderGeometry(0.024, 0.024, 1, 6);
+  const connect = (a: THREE.Vector3, b: THREE.Vector3) => {
+    const link = new THREE.Mesh(linkGeo, silver);
+    link.position.lerpVectors(a, b, 0.5);
+    const direction = b.clone().sub(a);
+    link.scale.y = direction.length();
+    link.quaternion.setFromUnitVectors(axis, direction.normalize());
+    group.add(link);
+  };
+  nodes.forEach((position, i) => {
+    const node = new THREE.Mesh(nodeGeo, i % 3 ? silver : amber);
+    node.position.copy(position);
+    group.add(node);
+    if (!i) {
+      node.scale.setScalar(2.1);
+      return;
+    }
+    connect(position, nodes[0]);
+    connect(position, nodes[1 + (i % 14)]);
+    connect(position, nodes[1 + ((i + 1) % 14)]);
+    const pulse = new THREE.Mesh(pulseGeo, amber);
+    group.add(pulse);
+    pulses.push(pulse);
+  });
+  return {
+    group,
+    update(time) {
+      pulses.forEach((pulse, i) => {
+        const phase = (time * 0.36 + i * 0.382) % 1;
+        pulse.position.lerpVectors(nodes[0], nodes[i + 1], i % 2 ? phase : 1 - phase);
+      });
+    },
+  };
+}
+
+function buildSkylineSpire(): AsciiScene {
   const group = new THREE.Group();
   const silverMat = createAsciiMaterial(0.0, 0.05);
   const amberMat = createAsciiMaterial(1.0, 0.18);
@@ -122,50 +151,64 @@ function buildSkylineSpire(): THREE.Group {
     { x: 1.55, z: 0.45, w: 0.44, d: 0.44, h: 1.45, goldTop: false },
   ];
 
-  for (const p of pillars) {
+  const towers = pillars.map((p) => {
+    const tower = new THREE.Group();
+    tower.position.set(p.x, -1.45, p.z);
+    group.add(tower);
     const body = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, p.d), silverMat);
-    body.position.set(p.x, p.h * 0.5 - 1.45, p.z);
-    group.add(body);
+    body.position.y = p.h / 2;
+    tower.add(body);
 
     if (p.goldTop) {
       const cap = new THREE.Mesh(new THREE.BoxGeometry(p.w * 1.06, 0.16, p.d * 1.06), amberMat);
-      cap.position.set(p.x, p.h - 1.38, p.z);
-      group.add(cap);
+      cap.position.y = p.h + 0.07;
+      tower.add(cap);
     }
-  }
+    return tower;
+  });
 
   const basePlate = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.25, 0.1, 8), amberMat);
   basePlate.position.y = -1.5;
   group.add(basePlate);
 
-  return group;
+  return {
+    group,
+    update(_time, age) {
+      towers.forEach((tower, i) => {
+        const rise = THREE.MathUtils.smoothstep(age - i * 0.075, 0, 0.85);
+        tower.scale.y = 0.05 + 0.95 * rise;
+      });
+    },
+  };
 }
 
 function buildApexBeacon(): THREE.Group {
   const group = new THREE.Group();
-  const silverMat = createAsciiMaterial(0.0, 0.05);
-  const amberMat = createAsciiMaterial(1.0, 0.2);
-
-  const outerCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.55, 0), silverMat);
-  const innerCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), amberMat);
-  innerCore.rotation.y = Math.PI * 0.25;
-
-  const haloA = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.07, 12, 68), amberMat);
-  haloA.rotation.x = Math.PI * 0.5;
-
-  const haloB = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.045, 10, 68), silverMat);
-  haloB.rotation.y = Math.PI * 0.35;
-  haloB.rotation.x = Math.PI * 0.18;
-
-  group.add(outerCrystal, innerCore, haloA, haloB);
+  const silver = createAsciiMaterial(0);
+  const gold = createAsciiMaterial(1, 0.18);
+  // Flat triangular facets, a broad crown, and an amber girdle.
+  const profile = [
+    new THREE.Vector2(0, -1.85),
+    new THREE.Vector2(1.58, 0.38),
+    new THREE.Vector2(1.58, 0.46),
+    new THREE.Vector2(0.83, 1.22),
+    new THREE.Vector2(0, 1.22),
+  ];
+  const cut = new THREE.LatheGeometry(profile, 8);
+  const facets = cut.toNonIndexed();
+  cut.dispose();
+  facets.computeVertexNormals();
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.61, 1.61, 0.1, 8, 1, true), gold);
+  rim.position.y = 0.42;
+  group.add(new THREE.Mesh(facets, silver), rim);
   return group;
 }
 
-export function createPresetSceneGroups(): Record<ScenePreset, THREE.Group> {
+export function createPresetSceneGroups(): Record<ScenePreset, AsciiScene> {
   return {
-    'capital-core': buildCapitalCore(),
+    'capital-core': { group: buildCapitalCore() },
     'agent-lattice': buildAgentLattice(),
     'skyline-spire': buildSkylineSpire(),
-    'apex-beacon': buildApexBeacon(),
+    'apex-beacon': { group: buildApexBeacon() },
   };
 }

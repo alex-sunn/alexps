@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AsciiClickBurst } from './canvas/AsciiClickBurst';
 import { AsciiSceneCanvas } from './canvas/AsciiSceneCanvas';
 import { AwardsDetailPane } from './components/AwardsDetailPane';
@@ -22,6 +22,17 @@ function getInitialTheme(): ThemeMode {
     // Ignore storage access errors
   }
   return 'light';
+}
+
+const SECTION_SCENES: Record<NavSectionId, ScenePreset> = {
+  overview: 'capital-core',
+  experience: 'skyline-spire',
+  projects: 'agent-lattice',
+  awards: 'apex-beacon',
+};
+
+function isDirectory(hash: string) {
+  return /^#\/?(projects|experience)$/.test(hash);
 }
 
 interface ParsedRoute {
@@ -81,10 +92,13 @@ function buildHashRoute(
 }
 
 export function App() {
+  const article = useRef<HTMLElement>(null);
+  const leaving = useRef<Animation | null>(null);
   const initialRoute = parseHashRoute(
     typeof window !== 'undefined' ? window.location.hash : '',
   );
 
+  const [directoryOpen, setDirectoryOpen] = useState(() => isDirectory(window.location.hash));
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [activeSection, setActiveSection] = useState<NavSectionId>(initialRoute.section);
   const [selectedProjectSlug, setSelectedProjectSlug] = useState<string>(
@@ -109,64 +123,65 @@ export function App() {
 
   useEffect(() => {
     const syncFromHash = () => {
+      leaving.current?.cancel();
       const next = parseHashRoute(window.location.hash);
+      setDirectoryOpen(isDirectory(window.location.hash));
       setActiveSection(next.section);
       if (next.section === 'projects') setSelectedProjectSlug(next.projectSlug);
       if (next.section === 'experience') setSelectedExperienceId(next.experienceId);
     };
 
     window.addEventListener('hashchange', syncFromHash);
-    return () => window.removeEventListener('hashchange', syncFromHash);
+    return () => {
+      leaving.current?.cancel();
+      window.removeEventListener('hashchange', syncFromHash);
+    };
   }, []);
 
-  const syncUrlHash = useCallback(
-    (section: NavSectionId, projectSlug: string, experienceId: string) => {
-      const nextHash = buildHashRoute(section, projectSlug, experienceId);
-      try {
-        if (window.location.hash !== nextHash) {
-          window.history.replaceState(null, '', nextHash);
+  const navigate = useCallback(
+    (section: NavSectionId, item?: string, browse = false) => {
+      const project = section === 'projects' && item ? item : selectedProjectSlug;
+      const experience = section === 'experience' && item ? item : selectedExperienceId;
+      const hash = browse ? '#' + section : buildHashRoute(section, project, experience);
+      const change = () => {
+        if (window.location.hash !== hash && !(hash === '#overview' && !window.location.hash)) {
+          window.history.pushState(null, '', hash);
         }
-      } catch {
-        // Ignore history errors in restricted frames
+        setActiveSection(section);
+        setSelectedProjectSlug(project);
+        setSelectedExperienceId(experience);
+        setDirectoryOpen(browse);
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      };
+
+      // Keep the rails responsive during transitions. A second selection wins immediately.
+      const pending = leaving.current?.playState === 'running';
+      leaving.current?.cancel();
+      if (!pending && article.current?.animate && hash !== window.location.hash &&
+          !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const fade = article.current.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 125,
+          easing: 'ease-in',
+          fill: 'forwards',
+        });
+        leaving.current = fade;
+        fade.onfinish = () => {
+          if (leaving.current !== fade) return;
+          fade.cancel();
+          leaving.current = null;
+          change();
+        };
+      } else {
+        leaving.current = null;
+        change();
       }
     },
-    [],
+    [selectedExperienceId, selectedProjectSlug],
   );
 
-  const navigateSection = useCallback(
-    (section: NavSectionId) => {
-      setActiveSection(section);
-      syncUrlHash(section, selectedProjectSlug, selectedExperienceId);
-      if (typeof window.scrollTo === 'function') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    },
-    [selectedExperienceId, selectedProjectSlug, syncUrlHash],
-  );
-
-  const openProject = useCallback(
-    (slug: string) => {
-      setSelectedProjectSlug(slug);
-      setActiveSection('projects');
-      syncUrlHash('projects', slug, selectedExperienceId);
-      if (typeof window.scrollTo === 'function') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    },
-    [selectedExperienceId, syncUrlHash],
-  );
-
-  const openExperience = useCallback(
-    (id: string) => {
-      setSelectedExperienceId(id);
-      setActiveSection('experience');
-      syncUrlHash('experience', selectedProjectSlug, id);
-      if (typeof window.scrollTo === 'function') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    },
-    [selectedProjectSlug, syncUrlHash],
-  );
+  const navigateSection = useCallback((section: NavSectionId) => navigate(section), [navigate]);
+  const openProject = useCallback((slug: string) => navigate('projects', slug), [navigate]);
+  const openExperience = (id: string) => navigate('experience', id);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
@@ -182,11 +197,6 @@ export function App() {
     RESUME_DATA.experience.find((e) => e.id === selectedExperienceId) ??
     RESUME_DATA.experience[0];
 
-  let activeScenePreset: ScenePreset = 'capital-core';
-  if (activeSection === 'projects') activeScenePreset = activeProject.scenePreset;
-  else if (activeSection === 'experience') activeScenePreset = activeExperience.scenePreset;
-  else if (activeSection === 'awards') activeScenePreset = 'apex-beacon';
-
   const stepProject = useCallback(
     (delta: -1 | 1) => {
       const len = RESUME_DATA.projects.length;
@@ -199,7 +209,10 @@ export function App() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const tag = (event.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey ||
+          tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'VIDEO' ||
+          document.querySelector('[role="dialog"]')) return;
+      if (event.key === 'Escape') setDirectoryOpen(false);
 
       if (event.key === '1') navigateSection('overview');
       if (event.key === '2') navigateSection('experience');
@@ -221,7 +234,7 @@ export function App() {
 
   return (
     <>
-      <AsciiSceneCanvas activePreset={activeScenePreset} theme={theme} />
+      <AsciiSceneCanvas activePreset={SECTION_SCENES[activeSection]} theme={theme} />
       <AsciiClickBurst theme={theme} />
 
       <div className="print-only-header">
@@ -243,6 +256,8 @@ export function App() {
         {hasMiddleIndex && (
           <BrowseIndexRail
             mode={activeSection}
+            open={directoryOpen}
+            onToggle={() => setDirectoryOpen((open) => !open)}
             projects={RESUME_DATA.projects}
             selectedProjectSlug={activeProject.slug}
             onSelectProject={openProject}
@@ -252,7 +267,7 @@ export function App() {
           />
         )}
 
-        <main className="main-content">
+        <main ref={article} className="main-content" key={buildHashRoute(activeSection, selectedProjectSlug, selectedExperienceId)}>
           {activeSection === 'overview' && (
             <OverviewDetailPane
               identity={RESUME_DATA.identity}
@@ -263,6 +278,7 @@ export function App() {
               skillGroups={RESUME_DATA.skillGroups}
               interests={RESUME_DATA.interests}
               onNavigateSection={navigateSection}
+              onBrowse={(section) => navigate(section, undefined, true)}
               onOpenExperience={openExperience}
               onOpenProject={openProject}
             />
@@ -273,7 +289,7 @@ export function App() {
               project={activeProject}
               contactEmail={RESUME_DATA.identity.email}
               projectIndex={projectIndex}
-              totalProjects={RESUME_DATA.projects.length}
+              projects={RESUME_DATA.projects}
               onPrevProject={() => stepProject(-1)}
               onNextProject={() => stepProject(1)}
               onNavigateSection={navigateSection}

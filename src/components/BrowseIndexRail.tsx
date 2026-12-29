@@ -1,13 +1,9 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
-import { useState } from 'react';
-import type {
-  ExperienceItem,
-  ProjectCategory,
-  ProjectItem,
-  ProjectSortMode,
-} from '../types/portfolio';
+import { ChevronDown } from 'lucide-react';
+import type { ExperienceItem, ProjectItem } from '../types/portfolio';
 
 interface BrowseIndexRailProps {
+  open: boolean;
+  onToggle: () => void;
   mode: 'projects' | 'experience';
   projects: readonly ProjectItem[];
   selectedProjectSlug: string;
@@ -17,20 +13,10 @@ interface BrowseIndexRailProps {
   onSelectExperience: (id: string) => void;
 }
 
-const CATEGORY_ORDER: readonly ProjectCategory[] = [
-  'AI & Finance',
-  'Real Estate & AI',
-  'Finance & Quant',
-];
-
-function categoryColorClass(category: ProjectCategory): string {
-  if (category === 'AI & Finance') return 'cat-ai-fin';
-  if (category === 'Real Estate & AI') return 'cat-re-ai';
-  return 'cat-quant';
-}
-
 export function BrowseIndexRail({
   mode,
+  open,
+  onToggle,
   projects,
   selectedProjectSlug,
   onSelectProject,
@@ -38,159 +24,55 @@ export function BrowseIndexRail({
   selectedExperienceId,
   onSelectExperience,
 }: BrowseIndexRailProps) {
-  const [sortMode, setSortMode] = useState<ProjectSortMode>('type');
-  const [drawerOpen, setDrawerOpen] = useState(false);
-
-  const selectedLabel =
-    mode === 'projects'
-      ? projects.find((p) => p.slug === selectedProjectSlug)?.title ?? 'Projects'
-      : experience.find((e) => e.id === selectedExperienceId)?.company ?? 'Experience';
-
-  const handleSelectProject = (slug: string) => {
-    onSelectProject(slug);
-    setDrawerOpen(false);
-  };
-
-  const handleSelectExperience = (id: string) => {
-    onSelectExperience(id);
-    setDrawerOpen(false);
-  };
+  const isProject = mode === 'projects';
+  const title = isProject ? 'Projects' : 'Experience';
+  const items = isProject ? projects : experience;
+  const selected = isProject
+    ? projects.find((p) => p.slug === selectedProjectSlug)?.shortTitle
+    : experience.find((e) => e.id === selectedExperienceId)?.company;
 
   return (
-    <aside
-      className="index-pane"
-      aria-label={mode === 'projects' ? 'Browse projects' : 'Browse experience'}
-    >
+    <aside className="index-pane" aria-label={`Browse ${mode}`}>
       <button
         type="button"
         className="mobile-browse-bar"
-        aria-expanded={drawerOpen}
-        onClick={() => setDrawerOpen((prev) => !prev)}
+        aria-controls="directory"
+        aria-expanded={open}
+        onClick={onToggle}
       >
-        <span>
-          {mode === 'projects' ? 'Browse projects' : 'Browse experience'} ·{' '}
-          <span style={{ color: 'var(--accent)' }}>{selectedLabel}</span>
-        </span>
-        {drawerOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        <span>Browse {mode}</span>
+        <span className="browse-selection">{selected}</span>
+        <ChevronDown size={16} aria-hidden="true" />
       </button>
 
-      <div className={`index-drawer${drawerOpen ? ' open' : ''}`}>
-        {mode === 'projects' ? (
-          <>
-            <div className="index-head">
-              <h2 className="index-title">Projects</h2>
-              <button
-                type="button"
-                className="sort-btn"
-                onClick={() =>
-                  setSortMode((prev) => (prev === 'type' ? 'featured' : 'type'))
-                }
-              >
-                {sortMode === 'type' ? 'Sort by Type' : 'Sort by Featured'}
-              </button>
-            </div>
-
-            {sortMode === 'type' ? (
-              <div className="index-groups">
-                {CATEGORY_ORDER.map((category) => {
-                  const groupItems = projects.filter((p) => p.category === category);
-                  if (groupItems.length === 0) return null;
-                  return (
-                    <div key={category}>
-                      <h3 className={`index-group-label ${categoryColorClass(category)}`}>
-                        {category}
-                      </h3>
-                      <ul className="index-list">
-                        {groupItems.map((project) => {
-                          const isSelected = project.slug === selectedProjectSlug;
-                          return (
-                            <li key={project.slug}>
-                              <button
-                                type="button"
-                                className="index-item-btn"
-                                aria-current={isSelected ? 'true' : undefined}
-                                onClick={() => handleSelectProject(project.slug)}
-                              >
-                                {isSelected && (
-                                  <span className="index-item-marker" aria-hidden="true">
-                                    &gt;
-                                  </span>
-                                )}
-                                <span className="index-item-name">{project.title}</span>
-                                <span className="index-item-meta">
-                                  {project.metrics[0]?.value} · {project.dateLabel}
-                                </span>
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <ul className="index-list">
-                {projects.map((project) => {
-                  const isSelected = project.slug === selectedProjectSlug;
-                  return (
-                    <li key={project.slug}>
-                      <button
-                        type="button"
-                        className="index-item-btn"
-                        aria-current={isSelected ? 'true' : undefined}
-                        onClick={() => handleSelectProject(project.slug)}
-                      >
-                        {isSelected && (
-                          <span className="index-item-marker" aria-hidden="true">
-                            &gt;
-                          </span>
-                        )}
-                        <span className="index-item-name">{project.title}</span>
-                        <span className="index-item-meta">
-                          {project.category} · {project.dateLabel}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </>
-        ) : (
-          <>
-            <div className="index-head">
-              <h2 className="index-title">Experience</h2>
-            </div>
-
-            <ul className="index-list experience-index-list">
-              {experience.map((job) => {
-                const isSelected = job.id === selectedExperienceId;
-                return (
-                  <li key={job.id}>
-                    <button
-                      type="button"
-                      className="index-item-btn"
-                      aria-current={isSelected ? 'true' : undefined}
-                      onClick={() => handleSelectExperience(job.id)}
-                    >
-                      {isSelected && (
-                        <span className="index-item-marker" aria-hidden="true">
-                          &gt;
-                        </span>
-                      )}
-                      <span className="index-item-name">{job.company}</span>
-                      <span className="index-item-meta" style={{ opacity: 0.9 }}>
-                        {job.role}
-                      </span>
-                      <span className="index-item-meta">{job.period}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
+      <div id="directory" className={open ? 'index-drawer open' : 'index-drawer'}>
+        <div className="index-head">
+          <h2 className="index-title">{title}</h2>
+          <span className="mono-cap">{String(items.length).padStart(2, '0')}</span>
+        </div>
+        <ol className={isProject ? 'index-list projects-list' : 'index-list timeline'}>
+          {items.map((item, index) => {
+            const project = 'slug' in item;
+            const current = project ? item.slug === selectedProjectSlug : item.id === selectedExperienceId;
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className="index-item-btn"
+                  aria-current={current ? 'true' : undefined}
+                  onClick={() => project ? onSelectProject(item.slug) : onSelectExperience(item.id)}
+                >
+                  {project && (
+                    <span className="index-number">{String(index + 1).padStart(2, '0')}</span>
+                  )}
+                  <span className="index-item-name">{project ? item.shortTitle : item.company}</span>
+                  <span className="index-item-meta">{project ? item.category : item.role}</span>
+                  {!project && <span className="index-item-meta">{item.period}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
       </div>
     </aside>
   );

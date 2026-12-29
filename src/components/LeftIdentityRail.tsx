@@ -1,5 +1,5 @@
 import { Check, Copy, ExternalLink, FileDown, Moon, Sun } from 'lucide-react';
-import { useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { NavItem, NavSectionId, ProfileIdentity, ThemeMode } from '../types/portfolio';
 
 interface LeftIdentityRailProps {
@@ -21,13 +21,38 @@ export function LeftIdentityRail({
 }: LeftIdentityRailProps) {
   const [emailCopied, setEmailCopied] = useState(false);
 
+  const [contactOpen, setContactOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const contactButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!contactOpen) return;
+    const closeOutside = (event: Event) => {
+      if (!header.current?.contains(event.target as Node)) setContactOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setContactOpen(false);
+        contactButton.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('focusin', closeOutside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [contactOpen]);
+
+  useEffect(() => setContactOpen(false), [activeSection]);
+
   const copyEmail = async () => {
     try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(identity.email);
-      }
+      await navigator.clipboard.writeText(identity.email);
     } catch {
-      // Clipboard API may be unavailable in restricted contexts
+      return;
     }
     setEmailCopied(true);
     window.setTimeout(() => {
@@ -36,12 +61,12 @@ export function LeftIdentityRail({
   };
 
   return (
-    <header className="identity" role="banner">
+    <header ref={header} className="identity" role="banner" data-contact={contactOpen}>
       <div className="identity-top">
         <button
           type="button"
           className="site-title-btn"
-          onClick={() => onSelectSection('overview')}
+          onClick={() => { setContactOpen(false); onSelectSection('overview'); }}
           aria-label="Alex Sun, return to overview"
         >
           {identity.name}
@@ -71,7 +96,30 @@ export function LeftIdentityRail({
 
       <div className="identity-tagline">{identity.roleTagline}</div>
 
-      <div className="email-row">
+      <div className="resume-action">
+        <a
+          href={identity.resumePdfUrl}
+          target="_blank"
+          rel="noreferrer"
+          download="Alex_Sun_Resume.pdf"
+          className="print-link-btn"
+        >
+          <FileDown size={12} aria-hidden="true" />
+          <span>Resume<span className="pdf-label"> PDF</span></span>
+        </a>
+      </div>
+
+      <button
+        type="button"
+        ref={contactButton}
+        className="contact-toggle"
+        aria-expanded={contactOpen}
+        aria-controls="contact-email contact-links"
+        onClick={() => setContactOpen(!contactOpen)}
+      >
+        Contact
+      </button>
+      <div className="email-row" id="contact-email">
         <a href={`mailto:${identity.email}`} className="email-link">
           {identity.email}
         </a>
@@ -92,7 +140,11 @@ export function LeftIdentityRail({
         </button>
       </div>
 
-      <nav className="main-nav" aria-label="Primary navigation">
+      <nav
+        className="main-nav"
+        aria-label="Primary navigation"
+        style={{ '--active-index': navItems.findIndex((item) => item.id === activeSection) } as CSSProperties}
+      >
         {navItems.map((item) => {
           const isCurrent = item.id === activeSection;
           return (
@@ -101,7 +153,10 @@ export function LeftIdentityRail({
               type="button"
               className="main-nav-btn"
               aria-current={isCurrent ? 'page' : undefined}
-              onClick={() => onSelectSection(item.id)}
+              onClick={() => {
+                setContactOpen(false);
+                onSelectSection(item.id);
+              }}
             >
               <span className="main-nav-num">{item.code}</span>
               <span className="main-nav-label">{item.label}</span>
@@ -110,7 +165,7 @@ export function LeftIdentityRail({
         })}
       </nav>
 
-      <div className="identity-links">
+      <div className="identity-links" id="contact-links">
         <div className="identity-link-item">
           <span className="identity-link-label">
             <span>GitHub</span>
@@ -138,19 +193,6 @@ export function LeftIdentityRail({
             className="identity-link-sub"
           >
             {identity.linkedinLabel}
-          </a>
-        </div>
-
-        <div>
-          <a
-            href={identity.resumePdfUrl}
-            target="_blank"
-            rel="noreferrer"
-            download="Alex_Sun_Resume.pdf"
-            className="print-link-btn"
-          >
-            <FileDown size={12} aria-hidden="true" />
-            <span>Resume PDF</span>
           </a>
         </div>
       </div>

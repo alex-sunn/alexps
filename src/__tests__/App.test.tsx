@@ -76,10 +76,10 @@ describe('Alex Sun Portfolio App (Overview Landing, Quick-Jump & Deep Links)', (
 
     const browseProjectsRail = screen.getByRole('complementary', { name: /Browse projects/i });
     expect(
-      within(browseProjectsRail).getByText(/Wholesaling Automation Radar/i),
+      within(browseProjectsRail).getByText(/Wholesaling Radar/i),
     ).toBeInTheDocument();
     expect(
-      within(browseProjectsRail).getByText(/Financial Terminal & DCF Suite/i),
+      within(browseProjectsRail).getByText(/Financial Terminal/i),
     ).toBeInTheDocument();
     expect(within(browseProjectsRail).getByText(/Finance & Quant/i)).toBeInTheDocument();
 
@@ -89,9 +89,15 @@ describe('Alex Sun Portfolio App (Overview Landing, Quick-Jump & Deep Links)', (
     expect(inlineVideo).toBeInTheDocument();
     expect(inlineVideo).not.toHaveAttribute('controls');
 
+    await user.click(within(gallery).getByRole('button', { name: 'Next media' }));
+    await user.keyboard('{ArrowLeft}');
+    expect(window.location.hash).toBe('#projects/dealflow-ai');
     await user.click(within(gallery).getByRole('button', { name: /Inspect Motion Demo full screen/i }));
     const lightbox = screen.getByRole('dialog', { name: /DealFlow AI media viewer/i });
     expect(lightbox).toBeInTheDocument();
+    expect(within(lightbox).getByRole('button', { name: /Close full-screen/ })).toHaveFocus();
+    await user.keyboard('2');
+    expect(window.location.hash).toBe('#projects/dealflow-ai');
     expect(lightbox.querySelector('video')).toHaveAttribute('controls');
 
     await user.keyboard('{ArrowRight}');
@@ -99,6 +105,8 @@ describe('Alex Sun Portfolio App (Overview Landing, Quick-Jump & Deep Links)', (
     expect(screen.getByRole('heading', { level: 1, name: /^DealFlow AI$/i })).toBeInTheDocument();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: /DealFlow AI media viewer/i })).not.toBeInTheDocument();
+
+    expect(within(gallery).getByRole('button', { name: /Inspect CRM Overview/ })).toHaveFocus();
 
     // Pager advances cleanly to Financial Terminal & DCF Suite (Motion Demo only)
     await user.click(screen.getByRole('button', { name: /Next project/i }));
@@ -111,7 +119,7 @@ describe('Alex Sun Portfolio App (Overview Landing, Quick-Jump & Deep Links)', (
     });
     expect(dcfGallery.querySelector('video')).toBeInTheDocument();
     expect(dcfGallery.querySelector('video')).not.toHaveAttribute('controls');
-    expect(screen.queryByRole('list', { name: /Media slides/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /Media slides/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Previous media/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Next media/i })).not.toBeInTheDocument();
 
@@ -126,9 +134,47 @@ describe('Alex Sun Portfolio App (Overview Landing, Quick-Jump & Deep Links)', (
     });
     expect(wholesalingGallery.querySelector('video')).toBeInTheDocument();
     expect(wholesalingGallery.querySelector('video')).not.toHaveAttribute('controls');
-    expect(screen.queryByRole('list', { name: /Media slides/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /Media slides/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Previous media/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Next media/i })).not.toBeInTheDocument();
+  });
+
+  it('keeps one scene per section, and opens the full directory from Overview', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const canvas = document.getElementById('gl-backdrop');
+    expect(canvas).toHaveAttribute('data-scene', 'capital-core');
+    await user.click(screen.getByRole('button', { name: /All roles/ }));
+    expect(screen.getByRole('button', { name: /Browse experience/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(canvas).toHaveAttribute('data-scene', 'skyline-spire');
+    await user.click(screen.getByRole('button', { name: /QuadReal Property Group Investments/ }));
+    expect(screen.getByRole('button', { name: /Browse experience/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(canvas).toHaveAttribute('data-scene', 'skyline-spire');
+    await user.keyboard('1');
+    await user.click(screen.getByRole('button', { name: /All projects/ }));
+    expect(screen.getByRole('button', { name: /Browse projects/ })).toHaveAttribute('aria-expanded', 'true');
+    const rail = screen.getByRole('complementary');
+    const items = within(rail).getAllByRole('listitem');
+    expect(items.map((li) => li.querySelector('.index-item-name')?.textContent))
+      .toEqual(['Pixel Agents', 'DealFlow AI', 'Financial Terminal', 'Wholesaling Radar']);
+    await user.click(within(items[1]).getByRole('button'));
+    expect(canvas).toHaveAttribute('data-scene', 'agent-lattice');
+    await user.keyboard('{ArrowRight}');
+    expect(window.location.hash).toBe('#projects/dcf-terminal');
+    expect(canvas).toHaveAttribute('data-scene', 'agent-lattice');
+    await user.keyboard('4');
+    expect(canvas).toHaveAttribute('data-scene', 'apex-beacon');
+  });
+
+  it('creates distinct history entries and restores the previous selection', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.keyboard('3{ArrowRight}');
+    expect(window.location.hash).toBe('#projects/dealflow-ai');
+    window.history.back();
+    expect(await screen.findByRole('heading', { level: 1, name: /Pixel Agents/ })).toBeInTheDocument();
+    window.history.forward();
+    expect(await screen.findByRole('heading', { level: 1, name: /DealFlow AI/ })).toBeInTheDocument();
   });
 
   it('toggles Dark/Light mode, navigates to 04 Awards, and copies email', async () => {

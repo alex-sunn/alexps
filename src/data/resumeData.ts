@@ -71,10 +71,9 @@ export const RESUME_DATA: PortfolioData = {
       repoFolder: 'ai_investment_banker',
       visibility: 'private',
       title: 'AI Portfolio Management (Pixel Agents)',
+      shortTitle: 'Pixel Agents',
       category: 'AI & Finance',
       dateLabel: '2026',
-      scenePreset: 'agent-lattice',
-      sceneLabel: 'Interactive 3D Lattice // 15-Agent Front, Middle & Back-Office Swarm',
       oneLiner:
         'A 15-agent investment platform that splits equity research, portfolio sizing, risk checks, and trade approvals across separate AI desks.',
       media: [
@@ -150,10 +149,9 @@ export const RESUME_DATA: PortfolioData = {
       repoFolder: 'dealflow-ai',
       visibility: 'private',
       title: 'DealFlow AI',
+      shortTitle: 'DealFlow AI',
       category: 'Real Estate & AI',
       dateLabel: '2026',
-      scenePreset: 'capital-core',
-      sceneLabel: 'Interactive 3D Core // Autonomous Commercial Real Estate Qualification',
       oneLiner:
         'A real estate CRM and lead qualification tool that turns messy inbound inquiries into scored, ready-to-book deals in seconds.',
       media: [
@@ -237,10 +235,9 @@ export const RESUME_DATA: PortfolioData = {
       repoFolder: 'dcf_model',
       visibility: 'private',
       title: 'Financial Terminal & DCF Suite',
+      shortTitle: 'Financial Terminal',
       category: 'Finance & Quant',
       dateLabel: '2026',
-      scenePreset: 'skyline-spire',
-      sceneLabel: 'Interactive 3D Spire // 9-Module Quantitative & Valuation Workstation',
       oneLiner:
         'A 9-tab Python workstation combining market benchmarks, FRED macro data, technical charts, and auto-filled DCF Excel models.',
       media: [
@@ -289,10 +286,9 @@ export const RESUME_DATA: PortfolioData = {
       repoFolder: 'wholesaling_automation_dashboard',
       visibility: 'private',
       title: 'Wholesaling Automation Radar',
+      shortTitle: 'Wholesaling Radar',
       category: 'Real Estate & AI',
       dateLabel: '2026',
-      scenePreset: 'apex-beacon',
-      sceneLabel: 'Interactive 3D Beacon // 7-Channel Off-Market Acquisition Radar',
       oneLiner:
         'An off-market property sourcing console combining 7 regional listing scrapers with live terminal logs over Server-Sent Events.',
       media: [
@@ -344,8 +340,6 @@ export const RESUME_DATA: PortfolioData = {
       role: 'ISO Major Projects Management Intern',
       period: 'Sep. 2026 – Dec. 2026',
       location: 'Toronto, ON',
-      scenePreset: 'agent-lattice',
-      sceneLabel: 'Enterprise AI Infrastructure & Strategic Delivery',
       summary:
         'Built repeatable ServiceNow-to-Excel financial reporting workflows and pitched four AI-enabled project-management agent concepts across technology, cybersecurity, and finance teams.',
       metrics: [
@@ -372,8 +366,6 @@ export const RESUME_DATA: PortfolioData = {
       role: 'Investments and Operations Intern',
       period: 'May 2025 – Aug. 2025',
       location: 'Toronto, ON',
-      scenePreset: 'skyline-spire',
-      sceneLabel: '$1.9Bn Lease-Up Portfolio & $1.3MM Projected ARR',
       summary:
         'Underwrote revenue monetization and automated portfolio reporting across $1.9Bn of lease-up real estate developments.',
       metrics: [
@@ -401,8 +393,6 @@ export const RESUME_DATA: PortfolioData = {
       role: 'Data Analyst - Equity Research Intern',
       period: 'Sep. 2023 – Sep. 2024',
       location: 'Toronto, ON',
-      scenePreset: 'capital-core',
-      sceneLabel: 'Equity Research, DCF Valuation & Automated KPI Reporting',
       summary:
         'Built multi-sector DCF valuation models, live earnings trackers, and automated KPI dashboards that cut manual reporting by 70%.',
       metrics: [

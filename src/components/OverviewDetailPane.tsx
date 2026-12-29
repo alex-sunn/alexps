@@ -17,6 +17,7 @@ interface OverviewDetailPaneProps {
   skillGroups: readonly SkillGroup[];
   interests: readonly string[];
   onNavigateSection: (section: NavSectionId) => void;
+  onBrowse: (section: 'projects' | 'experience') => void;
   onOpenExperience: (id: string) => void;
   onOpenProject: (slug: string) => void;
 }
@@ -30,6 +31,7 @@ export function OverviewDetailPane({
   skillGroups,
   interests,
   onNavigateSection,
+  onBrowse,
   onOpenExperience,
   onOpenProject,
 }: OverviewDetailPaneProps) {
@@ -101,7 +103,7 @@ export function OverviewDetailPane({
             <button
               type="button"
               className="inline-link-btn"
-              onClick={() => onNavigateSection('experience')}
+              onClick={() => onBrowse('experience')}
             >
               All roles -&gt;
             </button>
@@ -136,7 +138,7 @@ export function OverviewDetailPane({
             <button
               type="button"
               className="inline-link-btn"
-              onClick={() => onNavigateSection('projects')}
+              onClick={() => onBrowse('projects')}
             >
               All projects -&gt;
             </button>
